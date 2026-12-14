@@ -1,0 +1,183 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AQUABAZAR — Aquarium Marketplace</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f8fb;color:#153449}
+header{background:#087eaa;color:white;padding:18px 16px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:900;letter-spacing:1px}
+.logo span{color:#9cf0e5}
+button,select,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px}
+.lang{background:white;color:#087eaa;font-weight:bold}
+.hero{padding:28px 18px;background:linear-gradient(135deg,#087eaa,#13b8b0);color:white}
+.hero h1{font-size:29px;margin:0 0 10px}
+.hero p{line-height:1.5}
+.search{display:flex;gap:8px;margin-top:18px}
+.search input{width:100%;min-width:0;padding:13px;border:0;border-radius:10px}
+.add{background:#ffce58;color:#17364a;font-weight:bold}
+main{padding:18px;max-width:950px;margin:auto}
+h2{font-size:21px}
+.categories{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px}
+.categories button{background:white;color:#087eaa;white-space:nowrap;border:1px solid #dce9ef}
+.categories button.active{background:#087eaa;color:white}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:white;border-radius:14px;overflow:hidden;box-shadow:0 3px 12px #1232}
+.card img{width:100%;height:140px;object-fit:cover;background:#dceef2}
+.info{padding:11px}
+.info h3{font-size:15px;margin:0 0 8px}
+.price{color:#078b80;font-weight:bold;font-size:17px}
+.meta{font-size:12px;color:#718493;margin-top:7px}
+.contact{background:#087eaa;color:white;width:100%;margin-top:10px}
+footer{text-align:center;padding:25px;color:#718493;font-size:13px}
+.modal{display:none;position:fixed;inset:0;background:#0009;z-index:5;padding:15px;overflow:auto}
+.panel{background:white;border-radius:16px;padding:20px;max-width:440px;margin:30px auto}
+.panel input,.panel select,.panel textarea{width:100%;padding:12px;margin:7px 0 13px;border:1px solid #ccdce4;border-radius:9px}
+.panel label{font-size:13px;font-weight:bold}
+.submit{background:#078b80;color:white;width:100%}
+.close{float:right;background:#edf3f6}
+@media(min-width:650px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{padding:45px max(25px,calc((100% - 900px)/2))}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <div class="logo">AQUA<span>BAZAR</span> 🐠</div>
+  <button class="lang" onclick="changeLang()" id="lang">RU</button>
+ </div>
+</header>
+
+<section class="hero">
+ <h1 id="heading">Akvarium olami bir joyda!</h1>
+ <p id="subtitle">Baliqlar, akvariumlar va barcha kerakli jihozlarni toping va soting.</p>
+ <div class="search">
+  <input id="search" placeholder="Baliq yoki mahsulot qidirish..." oninput="render()">
+  <button class="add" onclick="openForm()" id="addButton">+ E'lon</button>
+ </div>
+</section>
+
+<main>
+ <h2 id="catTitle">Kategoriyalar</h2>
+ <div class="categories" id="categories"></div>
+ <h2 id="productsTitle">Yangi e'lonlar</h2>
+ <div class="grid" id="products"></div>
+</main>
+
+<div class="modal" id="modal">
+ <div class="panel">
+  <button class="close" onclick="closeForm()">✕</button>
+  <h2 id="formTitle">E'lon joylashtirish</h2>
+  <form id="listingForm">
+   <label id="nameLabel">Mahsulot nomi</label>
+   <input id="name" required>
+   <label id="categoryLabel">Kategoriya</label>
+   <select id="category">
+    <option value="fish">Baliqlar</option>
+    <option value="aquarium">Akvariumlar</option>
+    <option value="food">Ozuqalar</option>
+    <option value="plants">O'simliklar</option>
+    <option value="equipment">Jihozlar</option>
+   </select>
+   <label id="priceLabel">Narxi (so'm)</label>
+   <input id="price" type="number" min="0" required>
+   <label id="cityLabel">Shahar</label>
+   <input id="city" required>
+   <label id="phoneLabel">Telefon raqami</label>
+   <input id="phone" type="tel" required>
+   <label id="imageLabel">Rasm havolasi (ixtiyoriy)</label>
+   <input id="photo" type="url" placeholder="https://...">
+   <label id="descLabel">Tavsif</label>
+   <textarea id="desc" rows="3"></textarea>
+   <button class="submit" type="submit" id="submitButton">E'lonni saqlash</button>
+  </form>
+ </div>
+</div>
+
+<footer>AQUABAZAR © 2026 — O‘zbekiston akvarium bozori</footer>
+
+<script>
+let lang="uz", selected="all";
+const categories=[
+ ["all","Barchasi","Все"],
+ ["fish","Baliqlar","Рыбки"],
+ ["aquarium","Akvariumlar","Аквариумы"],
+ ["food","Ozuqalar","Корма"],
+ ["plants","O'simliklar","Растения"],
+ ["equipment","Jihozlar","Оборудование"]
+];
+const samples=[
+ {name:"Guppi baliqlari",category:"fish",price:25000,city:"Toshkent",phone:"",photo:"https://images.unsplash.com/photo-1524704654690-b56c05c78a00?w=600",desc:"Chiroyli rangli guppilar"},
+ {name:"Oltin baliq",category:"fish",price:40000,city:"Samarqand",phone:"",photo:"https://images.unsplash.com/photo-1535591273668-578e31182c4f?w=600",desc:"Sog'lom oltin baliq"},
+ {name:"Akvarium",category:"aquarium",price:250000,city:"Toshkent",phone:"",photo:"https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?w=600",desc:"Uy uchun akvarium"},
+ {name:"Akvarium o'simligi",category:"plants",price:15000,city:"Buxoro",phone:"",photo:"https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=600",desc:"Akvarium uchun o'simlik"}
+];
+function getItems(){
+ try{return [...samples,...JSON.parse(localStorage.getItem("aquaListings")||"[]")]}
+ catch(e){return samples}
+}
+function render(){
+ const term=document.getElementById("search").value.toLowerCase();
+ document.getElementById("categories").innerHTML=categories.map(c=>
+ `<button class="${selected===c[0]?'active':''}" onclick="selectCat('${c[0]}')">${c[lang==="uz"?1:2]}</button>`).join("");
+ let items=getItems().filter(p=>(selected==="all"||p.category===selected)&&
+ (p.name+" "+p.city).toLowerCase().includes(term));
+ document.getElementById("products").innerHTML=items.length?items.map(p=>`
+ <article class="card">
+ <img src="${safe(p.photo)||'https://placehold.co/600x400?text=Aquabazar'}" onerror="this.src='https://placehold.co/600x400?text=Aquabazar'">
+ <div class="info">
+ <h3>${safe(p.name)}</h3>
+ <div class="price">${Number(p.price).toLocaleString()} so'm</div>
+ <div class="meta">📍 ${safe(p.city)}</div>
+ <button class="contact" onclick="contact('${safe(p.phone)}')">${lang==="uz"?"Sotuvchiga qo'ng'iroq":"Позвонить продавцу"}</button>
+ </div></article>`).join(""):"<p>Hozircha e'lon yo'q.</p>";
+}
+function safe(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function selectCat(c){selected=c;render()}
+function openForm(){document.getElementById("modal").style.display="block"}
+function closeForm(){document.getElementById("modal").style.display="none"}
+function contact(phone){if(phone)location.href="tel:"+phone;else alert(lang==="uz"?"Bu sinov e'loni. Sotuvchi raqami kiritilmagan.":"Это тестовое объявление. Телефон продавца не указан.")}
+function changeLang(){
+ lang=lang==="uz"?"ru":"uz";
+ document.getElementById("lang").textContent=lang==="uz"?"RU":"UZ";
+ document.getElementById("heading").textContent=lang==="uz"?"Akvarium olami bir joyda!":"Мир аквариумистики в одном месте!";
+ document.getElementById("subtitle").textContent=lang==="uz"?"Baliqlar, akvariumlar va barcha kerakli jihozlarni toping va soting.":"Находите и продавайте рыбок, аквариумы и оборудование.";
+ document.getElementById("addButton").textContent=lang==="uz"?"+ E'lon":"+ Объявление";
+ document.getElementById("catTitle").textContent=lang==="uz"?"Kategoriyalar":"Категории";
+ document.getElementById("productsTitle").textContent=lang==="uz"?"Yangi e'lonlar":"Новые объявления";
+ document.getElementById("formTitle").textContent=lang==="uz"?"E'lon joylashtirish":"Разместить объявление";
+ document.getElementById("nameLabel").textContent=lang==="uz"?"Mahsulot nomi":"Название товара";
+ document.getElementById("categoryLabel").textContent=lang==="uz"?"Kategoriya":"Категория";
+ document.getElementById("priceLabel").textContent=lang==="uz"?"Narxi (so'm)":"Цена (сум)";
+ document.getElementById("cityLabel").textContent=lang==="uz"?"Shahar":"Город";
+ document.getElementById("phoneLabel").textContent=lang==="uz"?"Telefon raqami":"Номер телефона";
+ document.getElementById("imageLabel").textContent=lang==="uz"?"Rasm havolasi (ixtiyoriy)":"Ссылка на фото (необязательно)";
+ document.getElementById("descLabel").textContent=lang==="uz"?"Tavsif":"Описание";
+ document.getElementById("submitButton").textContent=lang==="uz"?"E'lonni saqlash":"Сохранить объявление";
+ render();
+}
+document.getElementById("listingForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const item={
+ name:document.getElementById("name").value,
+ category:document.getElementById("category").value,
+ price:document.getElementById("price").value,
+ city:document.getElementById("city").value,
+ phone:document.getElementById("phone").value,
+ photo:document.getElementById("photo").value,
+ desc:document.getElementById("desc").value
+ };
+ const items=JSON.parse(localStorage.getItem("aquaListings")||"[]");
+ items.unshift(item);
+ localStorage.setItem("aquaListings",JSON.stringify(items));
+ e.target.reset();closeForm();render();
+ alert(lang==="uz"?"E'lon ushbu qurilmada saqlandi!":"Объявление сохранено на этом устройстве!");
+});
+render();
+</script>
+</body>
+</html>
